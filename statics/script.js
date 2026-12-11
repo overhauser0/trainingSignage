@@ -16,6 +16,9 @@ const TIMELIST = [
 
 const SETTINGS_URL = '/api/settings';
 const AUTO_SHUTDOWN_STORAGE_KEY = 'training-signage-auto-shutdown';
+const AUTO_SHUTDOWN_HOUR = 22;
+const AUTO_SHUTDOWN_MINUTE = 30;
+const AUTO_SHUTDOWN_TIME_LABEL = `${String(AUTO_SHUTDOWN_HOUR).padStart(2, '0')}:${String(AUTO_SHUTDOWN_MINUTE).padStart(2, '0')}`;
 let countdownEvents = [];
 let countdownProfiles = [];
 let activeProfileId = '';
@@ -418,8 +421,8 @@ function updateAutoShutdownPreference(event) {
   setStatus(
     document.getElementById('settingsStatus'),
     enabled
-      ? '23:30の自動停止をONにしました（この端末に保存）。'
-      : '23:30の自動停止をOFFにしました（この端末に保存）。',
+      ? `${AUTO_SHUTDOWN_TIME_LABEL}の自動停止をONにしました（この端末に保存）。`
+      : `${AUTO_SHUTDOWN_TIME_LABEL}の自動停止をOFFにしました（この端末に保存）。`,
     false,
   );
 }
@@ -444,12 +447,20 @@ function clearAutoShutdownTimer() {
   autoShutdownDeadline = null;
 }
 
+function isAfterAutoShutdownTime(now) {
+  return (
+    now.getHours() > AUTO_SHUTDOWN_HOUR ||
+    (now.getHours() === AUTO_SHUTDOWN_HOUR &&
+      now.getMinutes() >= AUTO_SHUTDOWN_MINUTE)
+  );
+}
+
 function scheduleAutoShutdown(now) {
   clearAutoShutdownTimer();
   if (!autoShutdownEnabled || !signageActive) return;
 
   const deadline = new Date(now);
-  deadline.setHours(23, 30, 0, 0);
+  deadline.setHours(AUTO_SHUTDOWN_HOUR, AUTO_SHUTDOWN_MINUTE, 0, 0);
   autoShutdownDeadline = deadline;
   if (deadline <= now) {
     checkAutoShutdown(now);
@@ -467,7 +478,7 @@ function checkAutoShutdown(now) {
   if (now < autoShutdownDeadline) return;
 
   returnToHome(
-    '23:30を過ぎたためトップ画面に戻りました。画面は端末のスリープ設定に従って消灯します。',
+    `${AUTO_SHUTDOWN_TIME_LABEL}を過ぎたためトップ画面に戻りました。画面は端末のスリープ設定に従って消灯します。`,
   );
 }
 
@@ -790,14 +801,10 @@ async function startSignage(layout = 'timetable') {
 
   try {
     const now = new Date();
-    if (
-      autoShutdownEnabled &&
-      now.getHours() === 23 &&
-      now.getMinutes() >= 30
-    ) {
+    if (autoShutdownEnabled && isAfterAutoShutdownTime(now)) {
       setStatus(
         status,
-        '23:30以降は自動停止が有効なため、サイネージを開始できません。',
+        `${AUTO_SHUTDOWN_TIME_LABEL}以降は自動停止が有効なため、サイネージを開始できません。`,
         false,
       );
       return;

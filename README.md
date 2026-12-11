@@ -23,7 +23,7 @@ profile shown on the signage. Existing countdown settings are retained as the
 
 Automatic shutdown is enabled by default and can be changed in settings for
 each device independently. When enabled, the signage returns to the top screen
-at 23:30 and releases its screen Wake Lock. The display then turns off according
+at 22:30 and releases its screen Wake Lock. The display then turns off according
 to the device's screen-sleep settings; the preference is stored in that
 browser's local storage and is not shared through Netlify.
 
